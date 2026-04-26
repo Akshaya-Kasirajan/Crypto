@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>CMAC Step Visualizer</title>
+
+<style>
+body {
+    font-family: monospace;
+    background: #111827;
+    color: #f9fafb;
+    padding: 20px;
+}
+input, button {
+    padding: 10px;
+    margin: 5px;
+    width: 100%;
+}
+button {
+    background: #f59e0b;
+    color: black;
+    font-weight: bold;
+}
+pre {
+    background: #020617;
+    padding: 15px;
+    max-height: 600px;
+    overflow: auto;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🔐 CMAC with Detailed Steps</h2>
+
+<input id="msg" value="Hello">
+<input id="key" value="000102030405060708090a0b0c0d0e0f">
+
+<button onclick="run()">Run</button>
+
+<pre id="out"></pre>
+
+<script>
+
+let log=[];
+function print(x){ log.push(x); }
+function show(){ document.getElementById("out").textContent=log.join("\n"); log=[]; }
+
+function toBytes(str){ return [...str].map(c=>c.charCodeAt(0)); }
+function hex(arr){ return arr.map(x=>x.toString(16).padStart(2,'0')).join(''); }
+
+/* AES (Visual Only) */
+function aesRounds(state){
+
+print("\n==============================");
+print("        AES PROCESS");
+print("==============================");
+
+print("Initial State: "+hex(state));
+
+/* ROUND 0 */
+print("\n--- ROUND 0: AddRoundKey ---");
+print("State: "+hex(state));
+
+for(let r=1;r<=10;r++){
+
+print("\n------------------------------");
+print("ROUND "+r);
+print("------------------------------");
+
+/* SubBytes */
+state=state.map(x=>(x+1)%256);
+print("After SubBytes: "+hex(state));
+
+/* ShiftRows */
+state.push(state.shift());
+print("After ShiftRows: "+hex(state));
+
+/* AddRoundKey */
+state=state.map(x=>x^0x0f);
+print("After AddRoundKey: "+hex(state));
+}
+
+print("\n===== END OF AES =====\n");
+
+return state;
+}
+
+/* CMAC */
+function run(){
+
+print("=================================");
+print("        CMAC ALGORITHM");
+print("=================================\n");
+
+let msg=document.getElementById("msg").value;
+let key=document.getElementById("key").value;
+
+let bytes=toBytes(msg);
+
+/* STEP 1 */
+print("STEP 1: INPUT");
+print("------------------------------");
+print("Message: "+msg);
+print("Message HEX: "+hex(bytes));
+print("Key HEX: "+key+"\n");
+
+/* STEP 2 */
+print("STEP 2: BLOCK DIVISION");
+print("------------------------------");
+
+let blocks=[];
+for(let i=0;i<bytes.length;i+=16){
+blocks.push(bytes.slice(i,i+16));
+}
+
+blocks.forEach((b,i)=>{
+print("Block "+(i+1)+": "+hex(b));
+});
+
+/* STEP 3 */
+print("\nSTEP 3: PADDING");
+print("------------------------------");
+print("No Padding Applied\n");
+
+/* STEP 4 */
+print("STEP 4: XOR + AES PROCESS");
+print("------------------------------");
+
+let X=new Array(16).fill(0);
+
+blocks.forEach((b,i)=>{
+
+print("\n******** BLOCK "+(i+1)+" ********");
+
+/* XOR */
+print("Before XOR: "+hex(X));
+
+for(let j=0;j<b.length;j++){
+X[j]^=b[j];
+}
+
+print("After XOR: "+hex(X));
+
+/* AES */
+X=aesRounds(X);
+});
+
+/* STEP 5 */
+print("STEP 5: FINAL CMAC");
+print("------------------------------");
+print("CMAC (HEX): "+hex(X));
+
+show();
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,190 @@
+Primality Testing
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Miller Rabin Primality Test</title>
+<style>
+body {
+    font-family: Arial;
+    text-align: center;
+    background: #f2f2f2;
+    padding: 30px;
+}
+.box {
+    background: white;
+    width: 500px;
+    margin: auto;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px gray;
+}
+input, button {
+    width: 90%;
+    padding: 10px;
+    margin: 10px;
+    font-size: 16px;
+}
+</style>
+</head>
+<body>
+
+<div class="box">
+    <h2>Miller Rabin Primality Test</h2>
+
+    <input type="number" id="number" placeholder="Enter Number">
+
+    <button onclick="checkPrime()">Check Prime</button>
+
+    <h3 id="result"></h3>
+</div>
+
+<script>
+function power(base, exp, mod) {
+    let result = 1;
+    base = base % mod;
+
+    while (exp > 0) {
+        if (exp % 2 === 1)
+            result = (result * base) % mod;
+
+        exp = Math.floor(exp / 2);
+        base = (base * base) % mod;
+    }
+
+    return result;
+}
+
+function millerTest(n, d) {
+    let a = 2 + Math.floor(Math.random() * (n - 4));
+    let x = power(a, d, n);
+
+    if (x === 1 || x === n - 1)
+        return true;
+
+    while (d !== n - 1) {
+        x = (x * x) % n;
+        d *= 2;
+
+        if (x === 1)
+            return false;
+
+        if (x === n - 1)
+            return true;
+    }
+
+    return false;
+}
+
+function isPrime(n, k = 5) {
+    if (n <= 1 || n === 4)
+        return false;
+
+    if (n <= 3)
+        return true;
+
+    let d = n - 1;
+
+    while (d % 2 === 0)
+        d /= 2;
+
+    for (let i = 0; i < k; i++) {
+        if (!millerTest(n, d))
+            return false;
+    }
+
+    return true;
+}
+
+function checkPrime() {
+    let n = parseInt(document.getElementById("number").value);
+
+    if (isNaN(n)) {
+        document.getElementById("result").innerText =
+            "Please enter a valid number.";
+        return;
+    }
+
+    document.getElementById("result").innerText =
+        isPrime(n)
+        ? n + " is Probably Prime"
+        : n + " is Composite";
+}
+</script>
+
+</body>
+</html>
+
+
+
+Euclidean
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Euclidean Algorithm</title>
+<style>
+body {
+    font-family: Arial;
+    text-align: center;
+    background: #f2f2f2;
+    padding: 30px;
+}
+.box {
+    background: white;
+    width: 500px;
+    margin: auto;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px gray;
+}
+input, button {
+    width: 90%;
+    padding: 10px;
+    margin: 10px;
+    font-size: 16px;
+}
+</style>
+</head>
+<body>
+
+<div class="box">
+    <h2>Euclidean Algorithm (GCD)</h2>
+
+    <input type="number" id="num1" placeholder="Enter First Number">
+    <input type="number" id="num2" placeholder="Enter Second Number">
+
+    <button onclick="findGCD()">Find GCD</button>
+
+    <h3 id="result"></h3>
+</div>
+
+<script>
+function gcd(a, b) {
+    while (b !== 0) {
+        let temp = b;
+        b = a % b;
+        a = temp;
+    }
+    return a;
+}
+
+function findGCD() {
+    let a = parseInt(document.getElementById("num1").value);
+    let b = parseInt(document.getElementById("num2").value);
+
+    if (isNaN(a) || isNaN(b)) {
+        document.getElementById("result").innerText =
+            "Please enter valid numbers.";
+        return;
+    }
+
+    document.getElementById("result").innerText =
+        "GCD of " + a + " and " + b + " is " + gcd(a, b);
+}
+</script>
+
+</body>
+</html>

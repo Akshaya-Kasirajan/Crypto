@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cipher Algorithms</title>
+<style>
+    body {
+        font-family: Arial;
+        text-align: center;
+        background: #f2f2f2;
+        padding: 30px;
+    }
+    .box {
+        background: white;
+        width: 550px;
+        margin: auto;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px gray;
+    }
+    input, select, button {
+        width: 90%;
+        padding: 10px;
+        margin: 10px;
+        font-size: 16px;
+    }
+    h2 {
+        color: darkblue;
+    }
+</style>
+</head>
+<body>
+
+<div class="box">
+    <h2>Cryptography - Cipher Algorithms</h2>
+
+    <label>Select Cipher:</label>
+    <select id="cipherType">
+        <option value="shift">Shift Cipher</option>
+        <option value="vigenere">Vigenere Cipher</option>
+        <option value="hill">Hill Cipher</option>
+    </select>
+
+    <label>Select Operation:</label>
+    <select id="operation">
+        <option value="encrypt">Encrypt</option>
+        <option value="decrypt">Decrypt</option>
+    </select>
+
+    <input type="text" id="message" placeholder="Enter Message">
+
+    <input type="text" id="key" placeholder="Enter Key (number / word / 4 numbers for Hill)">
+
+    <button onclick="processCipher()">Submit</button>
+
+    <h3 id="result"></h3>
+</div>
+
+<script>
+function shiftCipher(text, key, mode) {
+    let result = "";
+    key = parseInt(key);
+
+    if (mode === "decrypt") {
+        key = 26 - key;
+    }
+
+    for (let i = 0; i < text.length; i++) {
+        let ch = text[i];
+
+        if (ch >= 'A' && ch <= 'Z') {
+            result += String.fromCharCode((ch.charCodeAt(0) - 65 + key) % 26 + 65);
+        }
+        else if (ch >= 'a' && ch <= 'z') {
+            result += String.fromCharCode((ch.charCodeAt(0) - 97 + key) % 26 + 97);
+        }
+        else {
+            result += ch;
+        }
+    }
+    return result;
+}
+
+function vigenereCipher(text, key, mode) {
+    let result = "";
+    key = key.toUpperCase();
+    let j = 0;
+
+    for (let i = 0; i < text.length; i++) {
+        let ch = text[i].toUpperCase();
+
+        if (ch >= 'A' && ch <= 'Z') {
+            let shift = key[j % key.length].charCodeAt(0) - 65;
+
+            if (mode === "decrypt") {
+                shift = 26 - shift;
+            }
+
+            let converted = String.fromCharCode((ch.charCodeAt(0) - 65 + shift) % 26 + 65);
+            result += converted;
+            j++;
+        }
+        else {
+            result += text[i];
+        }
+    }
+    return result;
+}
+
+function modInverse(a, m) {
+    a = a % m;
+    for (let x = 1; x < m; x++) {
+        if ((a * x) % m === 1) {
+            return x;
+        }
+    }
+    return -1;
+}
+
+function hillCipher(text, keyInput, mode) {
+    text = text.toUpperCase().replace(/[^A-Z]/g, "");
+
+    if (text.length % 2 !== 0) {
+        text += "X";
+    }
+
+    let key = keyInput.split(" ").map(Number);
+
+    if (key.length !== 4) {
+        return "Enter 4 numbers for Hill Cipher key (Example: 3 3 2 5)";
+    }
+
+    let a = key[0], b = key[1], c = key[2], d = key[3];
+
+    if (mode === "decrypt") {
+        let det = (a * d - b * c) % 26;
+        if (det < 0) det += 26;
+
+        let detInv = modInverse(det, 26);
+
+        if (detInv === -1) {
+            return "Key matrix is not invertible for decryption";
+        }
+
+        key = [
+            (d * detInv) % 26,
+            ((-b + 26) * detInv) % 26,
+            ((-c + 26) * detInv) % 26,
+            (a * detInv) % 26
+        ];
+    }
+
+    let result = "";
+
+    for (let i = 0; i < text.length; i += 2) {
+        let x = text.charCodeAt(i) - 65;
+        let y = text.charCodeAt(i + 1) - 65;
+
+        let c1 = (key[0] * x + key[1] * y) % 26;
+        let c2 = (key[2] * x + key[3] * y) % 26;
+
+        result += String.fromCharCode(c1 + 65);
+        result += String.fromCharCode(c2 + 65);
+    }
+
+    return result;
+}
+
+function processCipher() {
+    let type = document.getElementById("cipherType").value;
+    let operation = document.getElementById("operation").value;
+    let message = document.getElementById("message").value;
+    let key = document.getElementById("key").value;
+    let output = "";
+
+    if (type === "shift") {
+        output = shiftCipher(message, key, operation);
+    }
+    else if (type === "vigenere") {
+        output = vigenereCipher(message, key, operation);
+    }
+    else if (type === "hill") {
+        output = hillCipher(message, key, operation);
+    }
+
+    document.getElementById("result").innerText =
+        operation.toUpperCase() + "ED Text: " + output;
+}
+</script>
+
+</body>
+</html>

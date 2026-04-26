@@ -1,0 +1,83 @@
+from flask import Flask, request, render_template_string
+
+app = Flask(__name__)
+
+# ---------------- HTML ----------------
+HTML = """
+<!DOCTYPE html>
+<html>
+<head>
+<title>Manual Diffie-Hellman Demo</title>
+<style>
+body { font-family: Times New Roman; background:#eef2ff; }
+.container { width:600px; margin:auto; background:white; padding:20px; }
+input, button { width:100%; padding:6px; margin:4px 0; }
+pre { background:#f1f5f9; padding:15px; font-size:16px; }
+button { background:#1e3a8a; color:white; border:none; }
+</style>
+</head>
+<body>
+<div class="container">
+<h2 align="center">Manual Diffie-Hellman Key Exchange</h2>
+
+<form method="post">
+Prime (P): <input name="p">
+Generator (G): <input name="g">
+Private key A: <input name="a">
+Private key B: <input name="b">
+<button name="action" value="dh">GENERATE KEYS</button>
+</form>
+
+{% if out %}
+<h3>Step-by-Step Output</h3>
+<pre>{{ out }}</pre>
+{% endif %}
+</div>
+</body>
+</html>
+"""
+
+# ---------------- MANUAL MODULAR EXPONENTIATION ----------------
+def manual_modexp(base, exp, mod):
+    result = 1
+    base = base % mod
+    while exp > 0:
+        if exp % 2 == 1:
+            result = (result * base) % mod
+        exp = exp // 2
+        base = (base * base) % mod
+    return result
+
+# ---------------- DIFFIE-HELLMAN ----------------
+def dh_process(P, G, a, b):
+    log = []
+
+    # Step 1: Compute public keys
+    A = manual_modexp(G, a, P)
+    B = manual_modexp(G, b, P)
+    log.append(f"Public key A = G^a mod P = {G}^{a} mod {P} = {A}")
+    log.append(f"Public key B = G^b mod P = {G}^{b} mod {P} = {B}")
+
+    # Step 2: Compute shared secret
+    key1 = manual_modexp(B, a, P)
+    key2 = manual_modexp(A, b, P)
+    log.append(f"Shared key computed by A = B^a mod P = {B}^{a} mod {P} = {key1}")
+    log.append(f"Shared key computed by B = A^b mod P = {A}^{b} mod {P} = {key2}")
+    log.append(f"Both keys match: {key1 == key2}")
+
+    return "\n".join(log)
+
+# ---------------- ROUTE ----------------
+@app.route("/", methods=["GET","POST"])
+def index():
+    out = None
+    if request.method == "POST" and request.form["action"] == "dh":
+        P = int(request.form["p"])
+        G = int(request.form["g"])
+        a = int(request.form["a"])
+        b = int(request.form["b"])
+        out = dh_process(P, G, a, b)
+    return render_template_string(HTML, out=out)
+
+if __name__ == "__main__":
+    app.run(debug=True)Diffie hell man

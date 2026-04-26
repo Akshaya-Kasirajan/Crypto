@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SHA-512 Full Steps</title>
+
+<style>
+body {
+  font-family: monospace;
+  background: #0b001a;
+  color: #e9d5ff;
+  padding: 20px;
+}
+textarea, button {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+  border-radius: 8px;
+  border: none;
+}
+textarea {
+  background: #1a0033;
+  color: white;
+}
+button {
+  background: #9333ea;
+  color: white;
+}
+pre {
+  background: #140028;
+  padding: 10px;
+  max-height: 500px;
+  overflow: auto;
+}
+</style>
+</head>
+
+<body>
+
+<h2>SHA-512 Detailed Intermediate Steps</h2>
+
+<textarea id="inputText" placeholder="Enter message..."></textarea>
+<button onclick="runSHA512()">Run</button>
+
+<h3>Final Hash</h3>
+<pre id="finalHash"></pre>
+
+<h3>Steps</h3>
+<pre id="steps"></pre>
+
+<script>
+
+const MASK=(1n<<64n)-1n;
+const K=new Array(80).fill(0n); // keep your constants
+
+const H0=[
+0x6a09e667f3bcc908n,0xbb67ae8584caa73bn,0x3c6ef372fe94f82bn,0xa54ff53a5f1d36f1n,
+0x510e527fade682d1n,0x9b05688c2b3e6c1fn,0x1f83d9abfb41bd6bn,0x5be0cd19137e2179n];
+
+function add(...x){return x.reduce((a,b)=>(a+b)&MASK,0n);}
+function rotr(x,n){return ((x>>BigInt(n))|(x<<(64n-BigInt(n))))&MASK;}
+function shr(x,n){return x>>BigInt(n);}
+function hex(x){return x.toString(16).padStart(16,'0');}
+
+function runSHA512(){
+
+let input=document.getElementById("inputText").value;
+let log="";
+
+/* INPUT */
+let bytes=[...new TextEncoder().encode(input)];
+log+="INPUT BYTES:\n"+bytes.join(" ")+"\n\n";
+
+/* PADDING */
+let bitLen=BigInt(bytes.length)*8n;
+
+bytes.push(0x80);
+while((bytes.length%128)!=112) bytes.push(0);
+
+let lenBytes=new Array(16).fill(0);
+let temp=bitLen;
+for(let i=15;i>=0;i--){lenBytes[i]=Number(temp&0xffn); temp>>=8n;}
+bytes.push(...lenBytes);
+
+/* PRINT PADDED MESSAGE */
+log+="PADDED MESSAGE (HEX):\n";
+log+=bytes.map(b=>b.toString(16).padStart(2,'0')).join(" ")+"\n\n";
+
+let H=[...H0];
+
+/* BLOCK PROCESS */
+for(let i=0;i<bytes.length;i+=128){
+
+log+="--- BLOCK "+(i/128+1)+" ---\n";
+
+/* PARSE BLOCK */
+let W=new Array(80).fill(0n);
+
+for(let t=0;t<16;t++){
+let val=0n;
+for(let j=0;j<8;j++) val=(val<<8n)|BigInt(bytes[i+t*8+j]);
+W[t]=val;
+}
+
+/* PRINT FIRST 16 WORDS */
+log+="FIRST 16 WORDS (W0–W15):\n";
+for(let t=0;t<16;t++){
+log+=`W${t} = ${hex(W[t])}\n`;
+}
+
+/* EXTEND WORDS */
+for(let t=16;t<80;t++){
+let s0=rotr(W[t-15],1)^rotr(W[t-15],8)^shr(W[t-15],7);
+let s1=rotr(W[t-2],19)^rotr(W[t-2],61)^shr(W[t-2],6);
+W[t]=add(W[t-16],s0,W[t-7],s1);
+}
+
+/* PRINT EXTENDED WORDS */
+log+="\nEXTENDED WORDS (W16–W79):\n";
+for(let t=16;t<80;t++){
+log+=`W${t} = ${hex(W[t])}\n`;
+}
+
+/* COMPRESSION */
+let [a,b,c,d,e,f,g,h]=H;
+
+for(let t=0;t<80;t++){
+
+let S1=rotr(e,14)^rotr(e,18)^rotr(e,41);
+let ch=(e&f)^((~e&MASK)&g);
+let temp1=add(h,S1,ch,K[t],W[t]);
+
+let S0=rotr(a,28)^rotr(a,34)^rotr(a,39);
+let maj=(a&b)^(a&c)^(b&c);
+let temp2=add(S0,maj);
+
+h=g; g=f; f=e;
+e=add(d,temp1);
+d=c; c=b; b=a;
+a=add(temp1,temp2);
+
+log+=`\nRound ${t+1}:\n`;
+log+=`a=${hex(a)} b=${hex(b)} c=${hex(c)} d=${hex(d)}\n`;
+log+=`e=${hex(e)} f=${hex(f)} g=${hex(g)} h=${hex(h)}\n`;
+}
+
+/* UPDATE HASH */
+H[0]=add(H[0],a);
+H[1]=add(H[1],b);
+H[2]=add(H[2],c);
+H[3]=add(H[3],d);
+H[4]=add(H[4],e);
+H[5]=add(H[5],f);
+H[6]=add(H[6],g);
+H[7]=add(H[7],h);
+
+log+="\nUPDATED HASH:\n";
+H.forEach((v,i)=>log+=`H${i}=${hex(v)}\n`);
+}
+
+let finalHash=H.map(hex).join("");
+
+document.getElementById("finalHash").textContent=finalHash;
+document.getElementById("steps").textContent=log;
+}
+
+</script>
+
+</body>
+</html>
